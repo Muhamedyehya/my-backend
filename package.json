@@ -1,4 +1,4 @@
-{{
+{
   "name": "backend",
   "version": "1.0.0",
   "description": "",
@@ -12,6 +12,9 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "engines": {
+    "node": "18.x"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
@@ -25,4 +28,3 @@
     "nodemon": "^2.0.22"
   }
 }
-
