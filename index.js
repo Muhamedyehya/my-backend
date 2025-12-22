@@ -6,18 +6,48 @@ import authRoute from "./routes/authRoute.js";
 import adRoute from "./routes/adRoute.js";
 
 dotenv.config();
-
 const app = express();
 
-// CORS — استعمل متغير بيئة FRONTEND_URL
-const FRONTEND_URL = process.env.FRONTEND_URL || "https://aqarjed.com";
-// لو تريد دعم www أيضًا استخدم مصفوفة بدل السطر أعلاه
-// const ALLOWED_ORIGINS = ["https://aqarjed.com", "https://www.aqarjed.com"];
+/**
+ * CORS setup
+ * - Read allowed origins from env ALLOWED_ORIGINS (comma separated) OR single FRONTEND_URL.
+ * - If the incoming Origin matches an allowed origin, allow it. Also allow no-origin requests (curl, Postman).
+ */
+const rawAllowed = process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || "";
+const ALLOWED_ORIGINS = rawAllowed
+  ? rawAllowed.split(",").map(s => s.trim()).filter(Boolean)
+  : [];
+
+// Debug log to verify at startup
+console.log("Allowed CORS origins:", ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS : "(none configured)");
 
 app.use(cors({
-  origin: FRONTEND_URL,
-  credentials: true
+  origin: function(origin, callback) {
+    // origin === undefined -> same-origin or curl/postman (allow)
+    if (!origin) return callback(null, true);
+
+    // If no allowed list configured, deny (safer) — you can switch to allow all for quick test.
+    if (ALLOWED_ORIGINS.length === 0) {
+      console.warn("No ALLOWED_ORIGINS configured. Blocking cross-origin requests.");
+      return callback(new Error("CORS not configured"));
+    }
+
+    // If origin is in allowed list, allow it
+    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) {
+      return callback(null, true);
+    }
+
+    // Not allowed
+    console.warn("Blocked CORS origin:", origin);
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
+// Optionally respond to OPTIONS for all routes (ensures preflight always handled)
+app.options('*', cors());
 
 app.use(express.json({ limit: "10mb" }));
 
