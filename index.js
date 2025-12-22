@@ -6,57 +6,20 @@ import authRoute from "./routes/authRoute.js";
 import adRoute from "./routes/adRoute.js";
 
 dotenv.config();
+
 const app = express();
-
-/**
- * CORS setup
- * - Read allowed origins from env ALLOWED_ORIGINS (comma separated) OR single FRONTEND_URL.
- * - If the incoming Origin matches an allowed origin, allow it. Also allow no-origin requests (curl, Postman).
- */
-const rawAllowed = process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || "";
-const ALLOWED_ORIGINS = rawAllowed
-  ? rawAllowed.split(",").map(s => s.trim()).filter(Boolean)
-  : [];
-
-// Debug log to verify at startup
-console.log("Allowed CORS origins:", ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS : "(none configured)");
-
-app.use(cors({
-  origin: function(origin, callback) {
-    // origin === undefined -> same-origin or curl/postman (allow)
-    if (!origin) return callback(null, true);
-
-    // If no allowed list configured, deny (safer) — you can switch to allow all for quick test.
-    if (ALLOWED_ORIGINS.length === 0) {
-      console.warn("No ALLOWED_ORIGINS configured. Blocking cross-origin requests.");
-      return callback(new Error("CORS not configured"));
-    }
-
-    // If origin is in allowed list, allow it
-    if (ALLOWED_ORIGINS.indexOf(origin) !== -1) {
-      return callback(null, true);
-    }
-
-    // Not allowed
-    console.warn("Blocked CORS origin:", origin);
-    return callback(new Error("Not allowed by CORS"));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
-// Optionally respond to OPTIONS for all routes (ensures preflight always handled)
-app.options('*', cors());
-
-app.use(express.json({ limit: "10mb" }));
 
 // Connect to MongoDB (log clearer)
 connectDB()
   .then(() => console.log("MongoDB Connected"))
   .catch(err => {
     console.error("MongoDB connection error:", err);
+    // Optional: if DB is critical, exit so service restarts and you get alerted
+    // process.exit(1);
   });
+
+app.use(cors());
+app.use(express.json({ limit: "10mb" }));
 
 app.get("/", (req, res) => res.send("API is running"));
 
@@ -73,4 +36,5 @@ process.on("unhandledRejection", (reason, promise) => {
 });
 process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception thrown:", err);
+  // Optional: process.exit(1);
 });
