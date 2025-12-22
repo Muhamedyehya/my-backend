@@ -9,17 +9,24 @@ dotenv.config();
 
 const app = express();
 
+// CORS — استعمل متغير بيئة FRONTEND_URL
+const FRONTEND_URL = process.env.FRONTEND_URL || "https://aqarjed.com";
+// لو تريد دعم www أيضًا استخدم مصفوفة بدل السطر أعلاه
+// const ALLOWED_ORIGINS = ["https://aqarjed.com", "https://www.aqarjed.com"];
+
+app.use(cors({
+  origin: FRONTEND_URL,
+  credentials: true
+}));
+
+app.use(express.json({ limit: "10mb" }));
+
 // Connect to MongoDB (log clearer)
 connectDB()
   .then(() => console.log("MongoDB Connected"))
   .catch(err => {
     console.error("MongoDB connection error:", err);
-    // Optional: if DB is critical, exit so service restarts and you get alerted
-    // process.exit(1);
   });
-
-app.use(cors());
-app.use(express.json({ limit: "10mb" }));
 
 app.get("/", (req, res) => res.send("API is running"));
 
@@ -36,5 +43,4 @@ process.on("unhandledRejection", (reason, promise) => {
 });
 process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception thrown:", err);
-  // Optional: process.exit(1);
 });
